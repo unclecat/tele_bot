@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram群成员标签管理</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            color: #444;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+        button {
+            background: #0088cc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #006699;
+        }
+        button.danger {
+            background: #e74c3c;
+        }
+        button.danger:hover {
+            background: #c0392b;
+        }
+        .tag-list, .group-list, .user-tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .tag-item, .group-item {
+            background: #e3f2fd;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tag-item.global {
+            background: #fff3e0;
+        }
+        .tag-item .delete-btn,
+        .group-item .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .group-item {
+            background: #f3e5f5;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 15px;
+            border-radius: 8px;
+            min-width: 200px;
+        }
+        .group-item .group-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .group-item .group-id {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .group-item .group-status {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .group-item .group-status.shared {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        .group-item .group-status.isolated {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+        .user-tag-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .user-tag-table th,
+        .user-tag-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .user-tag-table th {
+            background: #fafafa;
+            font-weight: 600;
+        }
+        .empty-message {
+            color: #999;
+            padding: 20px;
+            text-align: center;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .row > * {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Telegram群成员标签管理</h1>
+
+        <div class="section">
+            <h2>📋 全局标签管理</h2>
+            <form method="POST" action="/add-global-tag" style="margin-bottom: 15px;">
+                <div class="form-group">
+                    <label for="globalTagName">添加全局标签</label>
+                    <div class="row">
+                        <input type="text" id="globalTagName" name="tag_name" placeholder="输入标签名称" required>
+                        <button type="submit">添加</button>
+                    </div>
+                </div>
+            </form>
+            <div class="tag-list">
+                {% for tag in global_tags %}
+                <div class="tag-item global">
+                    <span>{{ tag.tag_name }}</span>
+                    <form method="POST" action="/delete-global-tag" style="margin: 0;">
+                        <input type="hidden" name="tag_id" value="{{ tag.id }}">
+                        <button type="submit" class="delete-btn" onclick="return confirm('确定删除此标签？')">×</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="empty-message">暂无全局标签</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>👥 群管理</h2>
+            <form method="POST" action="/authorize-group" style="margin-bottom: 15px;">
+                <div class="row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="groupId">群ID</label>
+                        <input type="number" id="groupId" name="group_id" placeholder="输入群ID" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="groupName">群名称</label>
+                        <input type="text" id="groupName" name="group_name" placeholder="输入群名称" required>
+                    </div>
+                    <div class="form-group" style="flex: 0.5;">
+                        <label for="isShared">数据互通</label>
+                        <select id="isShared" name="is_shared">
+                            <option value="0">隔离</option>
+                            <option value="1">互通</option>
+                        </select>
+                    </div>
+                    <button type="submit" style="white-space: nowrap;">授权</button>
+                </div>
+            </form>
+            <div class="group-list">
+                {% for group in groups %}
+                <div class="group-item">
+                    <div class="group-name">{{ group.group_name }}</div>
+                    <div class="group-id">ID: {{ group.group_id }}</div>
+                    <div class="group-status {{ 'shared' if group.is_shared else 'isolated' }}">
+                        {{ '数据互通' if group.is_shared else '数据隔离' }}
+                    </div>
+                    <div style="display: flex; gap: 5px; width: 100%;">
+                        {% if not group.is_shared %}
+                        <button onclick="showAddGroupTagForm({{ group.group_id }})" style="flex: 1; font-size: 12px; padding: 5px;">添加群标签</button>
+                        {% endif %}
+                        <form method="POST" action="/unauthorize-group" style="flex: 1; margin: 0;">
+                            <input type="hidden" name="group_id" value="{{ group.group_id }}">
+                            <button type="submit" class="danger" style="width: 100%; font-size: 12px; padding: 5px;" onclick="return confirm('确定取消授权此群？')">取消授权</button>
+                        </form>
+                    </div>
+                    {% if not group.is_shared and group.tags %}
+                    <div style="margin-top: 10px; width: 100%;">
+                        <small style="color: #666;">群标签：</small>
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;">
+                            {% for tag in group.tags %}
+                            <span style="background: #e3f2fd; padding: 3px 8px; border-radius: 10px; font-size: 12px;">
+                                {{ tag.tag_name }}
+                                <form method="POST" action="/delete-group-tag" style="display: inline; margin: 0;">
+                                    <input type="hidden" name="tag_id" value="{{ tag.id }}">
+                                    <button type="submit" style="background: none; border: none; color: #e74c3c; cursor: pointer; padding: 0 2px; font-size: 10px;" onclick="return confirm('确定删除此标签？')">×</button>
+                                </form>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-message">暂无已授权群</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📝 成员标签记录</h2>
+            <div class="form-group">
+                <label for="filterGroup">筛选群</label>
+                <select id="filterGroup" onchange="filterUserTags()">
+                    <option value="">全部群</option>
+                    {% for group in groups %}
+                    <option value="{{ group.group_id }}">{{ group.group_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <table class="user-tag-table">
+                <thead>
+                    <tr>
+                        <th>用户</th>
+                        <th>群</th>
+                        <th>标签</th>
+                        <th>标注时间</th>
+                    </tr>
+                </thead>
+                <tbody id="userTagTableBody">
+                    {% for ut in user_tags %}
+                    <tr data-group-id="{{ ut.group_id }}">
+                        <td>{{ ut.first_name or ut.username or 'UID:' + ut.user_id|string }}</td>
+                        <td>{{ ut.group_name or '群' + ut.group_id|string }}</td>
+                        <td>{{ ut.tag_name }}</td>
+                        <td>{{ ut.tagged_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-message">暂无标签记录</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function showAddGroupTagForm(groupId) {
+            const tagName = prompt('请输入群标签名称：');
+            if (tagName && tagName.trim()) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/add-group-tag';
+                
+                const groupIdInput = document.createElement('input');
+                groupIdInput.type = 'hidden';
+                groupIdInput.name = 'group_id';
+                groupIdInput.value = groupId;
+                
+                const tagNameInput = document.createElement('input');
+                tagNameInput.type = 'hidden';
+                tagNameInput.name = 'tag_name';
+                tagNameInput.value = tagName.trim();
+                
+                form.appendChild(groupIdInput);
+                form.appendChild(tagNameInput);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        function filterUserTags() {
+            const select = document.getElementById('filterGroup');
+            const groupId = select.value;
+            const rows = document.querySelectorAll('#userTagTableBody tr[data-group-id]');
+            
+            rows.forEach(row => {
+                if (groupId === '' || row.dataset.groupId === groupId) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
